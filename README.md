@@ -4,6 +4,9 @@ SM 6.10 LinAlg (thread-scope matrix-vector) repro for AMD RDNA4
 Tested on: Radeon RX 9060 XT (RDNA4, 0x7590), AMD Software 26.20.12.04 (driver 32.0.32012.4004),
 Agility SDK 1.621.0, DXC 1.10.2611.19, Windows 11 (build 26300).
 
+Scope: observed with AMD's Windows driver. On Linux, D3D12 goes through vkd3d-proton and the Mesa RADV driver
+(a different shader compiler): not tested.
+
 Two driver issues with the retail HLSL LinAlg Matrix API (dx/linalg.h, MatrixScope::Thread):
 
 1. F16 matrix + F32 result -> driver shader compiler fails at CreateComputePipelineState
@@ -16,6 +19,12 @@ Two driver issues with the retail HLSL LinAlg Matrix API (dx/linalg.h, MatrixSco
    again (see follow_up_results.txt). Thread-scope operations are allowed in divergent control flow.
 
 The matrix (16x16) and the vector hold small integers in [-2, 2], so the exact result is known.
+
+See also
+--------
+https://github.com/Anthropia-tool/amd-rdna4-linalg-bias-issue : two more silent wrong-result issues on the same
+GPU and driver (a compile-time constant bias ignored by MultiplyAdd; a bias added after Multiply scrambled when
+the result feeds a second matrix-vector product).
 
 Files
 -----
