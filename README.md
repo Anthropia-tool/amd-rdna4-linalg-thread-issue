@@ -20,6 +20,28 @@ Two driver issues with the retail HLSL LinAlg Matrix API (dx/linalg.h, MatrixSco
    [numthreads(64,1,1)] and all threads active it is exact; an early return of some threads can make it wrong
    again (see follow_up_results.txt). Thread-scope operations are allowed in divergent control flow.
 
+## Workarounds
+
+Verified on RX 9060 XT, driver 26.20.12.04.
+
+| Bug | Workaround | Cost / notes |
+|---|---|---|
+| **1.** F16 matrix + F32 result: crash, device removed | Ask for an **F16 result** (`MultiplyAdd<half>`), then convert it to F32 if needed. An F8 matrix with an F16 vector and an F32 result also works. | Changing the matrix layout does not help. Keep the bias inside `MultiplyAdd`: adding it after `Multiply` triggers [another bug](https://github.com/Anthropia-tool/amd-rdna4-linalg-bias-issue#workarounds). |
+| **2.** All-F16: wrong values or NaN when no aligned block of 32 threads is full | **Keep every aligned block of 32 threads fully active.** Use `[numthreads(64,1,1)]` (or 32), round the dispatch up, and never return early before the network: unused threads compute on a zero input and their result is discarded. | Same time as with all threads active, even if few results are used. |
+| **2, faster variant** when many threads are unused | Pack the active work: groups of 256 threads, active tasks listed in groupshared memory, last block filled with unused threads. | At most 5 % overhead when all threads are active; 6x to 11x faster than an early return when 1 thread in 32 is active. |
+
+Keeping the blocks full also removes a **slowdown**: one missing thread in a block of 32 makes the network 1.7x slower (32 neurons
+per layer) to 2.7x slower (64), even in shaders where the values stay correct. Timings of both variants: performance_notes.md, section 6.
+They come from such a shader, so the packed variant was not run on the failing case of bug 2.
+
+Layout (speed only, not a bug): for layers of 96 neurons or more, load the weights as ColumnMajor or MulOptimal, not RowMajor
+(1.85x slower at 128).
+
+Two other bugs of the same API give silently wrong biases:
+[their workarounds](https://github.com/Anthropia-tool/amd-rdna4-linalg-bias-issue#workarounds).
+
+## Details
+
 The matrix (16x16) and the vector hold small integers in [-2, 2], so the exact result is known.
 
 See also
