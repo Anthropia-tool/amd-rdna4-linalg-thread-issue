@@ -40,6 +40,11 @@ Layout (speed only, not a bug): for layers of 96 neurons or more, load the weigh
 Two other bugs of the same API give silently wrong biases:
 [their workarounds](https://github.com/Anthropia-tool/amd-rdna4-linalg-bias-issue#workarounds).
 
+## Link with Intel TSNC
+
+- We rewrote the decoder of Intel's TSNC SDK with LinAlg. It gives correct results only with the workarounds above.
+- TSNC itself does not use LinAlg today, so it is not affected. It would be if it switched to LinAlg.
+
 ## Details
 
 The matrix (16x16) and the vector hold small integers in [-2, 2], so the exact result is known.
