@@ -13,6 +13,8 @@ Two driver issues with the retail HLSL LinAlg Matrix API (dx/linalg.h, MatrixSco
    ("Unsupported LLVM builtin llvm.amdgcn.fdot2"), returns 0x887A0005, device removed
    (GetDeviceRemovedReason 0x887A0020). The driver reports F16/F16/F32/F32 and F8/F16/F32/F32 as supported.
    It fails for both an F16 vector and an F8 vector. An F8 matrix with an F32 result works.
+   The same crash (same fdot2 message) was independently reported to AMD:
+   https://github.com/intel/tsnc/issues/10#issuecomment-8047552344
 2. All-F16 MultiplyAdd returns wrong values (mostly NaN) unless one aligned block of 32 threads
    (threads 0-31 or 32-63 of the group) is fully active. With [numthreads(1,1,1)] it is always wrong; with
    [numthreads(64,1,1)] and all threads active it is exact; an early return of some threads can make it wrong
@@ -25,6 +27,10 @@ See also
 https://github.com/Anthropia-tool/amd-rdna4-linalg-bias-issue : two more silent wrong-result issues on the same
 GPU and driver (a compile-time constant bias ignored by MultiplyAdd; a bias added after Multiply scrambled when
 the result feeds a second matrix-vector product).
+
+Related performance note (not a bug): with all-F16 square layers in Thread scope, RowMajor, ColumnMajor and MulOptimal
+weights run at the same speed (within 3 %) from 16 to 64 neurons per layer. At 128, RowMajor is 1.85x slower than the
+other two; the gap appears between 80 and 96. All results are correct. Measured separately, benchmark not included here.
 
 Files
 -----
